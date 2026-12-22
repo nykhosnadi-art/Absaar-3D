@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf8f7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1d1618" media="(prefers-color-scheme: dark)">
+  <title>ABSAAR in 3D</title>
+  <meta name="description" content="A 3D interactive showcase of ABSAAR liquid lip colors in five shades. Tubes turn and float, caps lift to reveal the wand, and swatches paint on. Tap a shade to inspect it up close.">
+  <!-- Google Fonts: Playfair Display & Poppins -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;1,600&family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      box-sizing: border-box;
+      color-scheme: light dark;
+      --bg: #fbf8f7;
+      --fg: #3a2a2c;
+      --brand: #77747a;
+      --muted: #6c5a5c;
+      --ring: #bbb;
+      --ring-active: #3a2a2c;
+      --btn-border: #ffffff;
+      --all-bg: #ffffff;
+      --all-fg: #222222;
+      --glass-bg: rgba(251, 248, 247, 0.72);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1d1618;
+        --fg: #f4e9ea;
+        --brand: #d8d6da;
+        --muted: #bfa9ac;
+        --ring: #5a484c;
+        --ring-active: #f4e9ea;
+        --btn-border: #1d1618;
+        --all-bg: #f4e9ea;
+        --all-fg: #1d1618;
+        --glass-bg: rgba(29, 22, 24, 0.72);
+      }
+    }
+
+    *, *::before, *::after {
+      box-sizing: inherit;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--fg);
+      font-family: 'Poppins', -apple-system, BlinkMacSystemFont, sans-serif;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    header, footer {
+      text-align: center;
+      padding: clamp(8px, 2vh, 18px) clamp(12px, 4vw, 24px);
+      z-index: 2;
+      position: relative;
+      background: var(--glass-bg);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    header {
+      border-bottom: 1px solid rgba(128, 112, 115, 0.12);
+    }
+
+    footer {
+      border-top: 1px solid rgba(128, 112, 115, 0.12);
+    }
+
+    h1 {
+      font: 400 clamp(24px, 5.2vw, 38px) 'Playfair Display', Georgia, serif;
+      letter-spacing: 0.2em;
+      margin: 0;
+      padding-left: 0.2em; /* optical center for letter-spacing */
+      color: var(--brand);
+      line-height: 1.15;
+    }
+
+    .tagline {
+      margin: 2px 0 0;
+      font-weight: 300;
+      font-size: clamp(11px, 2.2vw, 13px);
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    #stage {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      position: relative;
+      cursor: grab;
+    }
+
+    #stage:active {
+      cursor: grabbing;
+    }
+
+    canvas {
+      display: block;
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    #hint {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      opacity: 0.85;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.4s ease;
+    }
+
+    #hint.hidden {
+      opacity: 0;
+    }
+
+    #name {
+      font: italic 600 clamp(20px, 4.2vw, 28px) 'Playfair Display', Georgia, serif;
+      line-height: 1.2;
+      min-height: 1.2em;
+    }
+
+    #mood {
+      margin: 2px 0 0;
+      font-weight: 300;
+      font-size: clamp(11px, 2.2vw, 13px);
+      color: var(--muted);
+      min-height: 1.4em;
+    }
+
+    nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: clamp(8px, 2.2vw, 14px);
+      margin-top: clamp(8px, 1.8vh, 12px);
+      flex-wrap: wrap;
+    }
+
+    nav button {
+      width: clamp(38px, 9.5vw, 44px);
+      height: clamp(38px, 9.5vw, 44px);
+      border-radius: 50%;
+      border: 3px solid var(--btn-border);
+      box-shadow: 0 0 0 1px var(--ring), 0 4px 10px rgba(0, 0, 0, 0.08);
+      cursor: pointer;
+      font: 500 11px 'Poppins', sans-serif;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    nav button:hover {
+      transform: translateY(-2px) scale(1.06);
+    }
+
+    nav button:active {
+      transform: scale(0.95);
+    }
+
+    nav button[aria-pressed="true"] {
+      box-shadow: 0 0 0 2.5px var(--ring-active), 0 6px 14px rgba(0, 0, 0, 0.14);
+      transform: scale(1.08);
+    }
+
+    nav button:focus-visible {
+      outline: 3px solid var(--ring-active);
+      outline-offset: 3px;
+    }
+
+    /* Compact landscape phones */
+    @media (max-height: 500px) and (orientation: landscape) {
+      header, footer {
+        padding: 6px 16px;
+      }
+      header {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 20px;
+      }
+      #name {
+        font-size: 18px;
+      }
+      nav {
+        margin-top: 6px;
+      }
+      nav button {
+        width: 32px;
+        height: 32px;
+        border-width: 2px;
+      }
+    }
+
+    #fallback {
+      display: none;
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      font-size: 14px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>ABSAAR</h1>
+    <p class="tagline">Your Style, Your Rules</p>
+  </header>
+
+  <main id="stage" aria-label="Interactive 3D showcase of ABSAAR liquid lip colors">
+    <div id="hint">Drag to spin &middot; Tap a shade to inspect</div>
+    <div id="fallback">WebGL is unavailable on this device. Please use the shade buttons below to view the collection details.</div>
+  </main>
+
+  <footer>
+    <div id="name" aria-live="polite">The collection</div>
+    <p id="mood">Tap a shade to see it up close</p>
+    <nav aria-label="Lip color shade selector"></nav>
+  </footer>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      // Exact 5 ABSAAR shades
+      const SHADES = [
+        ['Crimson Blaze', 0xc00a12, 'Bold, vibrant, classy'],
+        ['Cinnamon Drift', 0xb4523a, 'Warm, neutral, everyday'],
+        ['Peach Whisper', 0xf0705e, 'Soft, fresh, natural'],
+        ['Soft Pink', 0xd94a6c, 'Sweet, feminine, playful'],
+        ['Blush Ember', 0xbd3a50, 'Romantic, elegant, versatile']
+      ];
+
+      const stage = document.getElementById('stage');
+      const nav = document.querySelector('nav');
+      const nameEl = document.getElementById('name');
+      const moodEl = document.getElementById('mood');
+      const hintEl = document.getElementById('hint');
+      const fallbackEl = document.getElementById('fallback');
+
+      let selectedIndex = -1;
+      const buttons = [];
+
+      // Update UI state for shade selection
+      function updateUI(i) {
+        selectedIndex = i;
+        nameEl.textContent = i < 0 ? 'The collection' : SHADES[i][0];
+        moodEl.textContent = i < 0 ? 'Tap a shade to see it up close' : SHADES[i][2];
+        buttons.forEach((b, k) => {
+          b.setAttribute('aria-pressed', String(k - 1 === i));
+        });
+      }
+
+      // Build accessible shade selector buttons
+      [-1, 0, 1, 2, 3, 4].forEach((i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        if (i < 0) {
+          b.textContent = 'All';
+          b.style.background = 'var(--all-bg)';
+          b.style.color = 'var(--all-fg)';
+          b.setAttribute('aria-label', 'View all shades');
+        } else {
+          const hex = '#' + SHADES[i][1].toString(16).padStart(6, '0');
+          b.style.background = hex;
+          b.setAttribute('aria-label', SHADES[i][0] + ' — ' + SHADES[i][2]);
+          b.title = SHADES[i][0];
+        }
+        b.addEventListener('click', () => {
+          if (hintEl) hintEl.classList.add('hidden');
+          pick(i);
+        });
+        nav.appendChild(b);
+        buttons.push(b);
+      });
+
+      // Fallback handler if WebGL or Three.js fails
+      let renderer;
+      try {
+        if (typeof THREE === 'undefined') throw new Error('Three.js failed to load');
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      } catch (err) {
+        fallbackEl.style.display = 'flex';
+        window.pick = updateUI;
+        updateUI(-1);
+        return;
+      }
+
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      stage.appendChild(renderer.domElement);
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 200);
+
+      // Generate studio environment reflections for chrome and glass
+      const envCanvas = document.createElement('canvas');
+      envCanvas.width = 512;
+      envCanvas.height = 256;
+      const ctx = envCanvas.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, '#ffffff');
+      grad.addColorStop(0.55, '#aaa3a5');
+      grad.addColorStop(1, '#343031');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 256);
+      [
+        [40, 30, '#ffffff'],
+        [150, 14, '#222222'],
+        [280, 50, '#ffffff'],
+        [420, 18, '#333333']
+      ].forEach((bar) => {
+        ctx.fillStyle = bar[2];
+        ctx.fillRect(bar[0], 30, bar[1], 170);
+      });
+
+      const envTex = new THREE.CanvasTexture(envCanvas);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.encoding = THREE.sRGBEncoding;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose();
+      pmrem.dispose();
+
+      // Lighting
+      scene.add(new THREE.HemisphereLight(0xffffff, 0x887777, 0.55));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.65);
+      dirLight.position.set(-3, 5, 6);
+      scene.add(dirLight);
+
+      // Material helpers
+      const toLinear = (hex) => new THREE.Color(hex).convertSRGBToLinear();
+      const stdMat = (hex, metalness, roughness, extra) =>
+        new THREE.MeshStandardMaterial(Object.assign({ color: toLinear(hex), metalness, roughness }, extra));
+
+      const chromeMat = stdMat(0xffffff, 1, 0.08);
+      const clearMat = stdMat(0xffffff, 0.1, 0, {
+        transparent: true,
+        opacity: 0.22,
+        depthWrite: false,
+        envMapIntensity: 2
+      });
+      const plateMat = stdMat(0x8c8c92, 0.9, 0.35);
+
+      // Pill-shaped extruded geometry helper
+      function createPill(w, h, d, mat) {
+        const shape = new THREE.Shape();
+        const r = w / 2;
+        const y = h / 2 - r;
+        shape.absarc(0, y, r, 0, Math.PI);
+        shape.absarc(0, -y, r, Math.PI, Math.PI * 2);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: d,
+          bevelThickness: 0.12,
+          bevelSize: 0.08,
+          bevelSegments: 5,
+          curveSegments: 32
+        });
+        geo.translate(0, 0, -d / 2);
+        return new THREE.Mesh(geo, mat);
+      }
+
+      // Vertical embossed brand label texture
+      function createLabelMesh() {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 512;
+        const x = c.getContext('2d');
+        x.translate(64, 330);
+        x.rotate(-Math.PI / 2);
+        x.fillStyle = '#ffffff';
+        x.textAlign = 'center';
+        x.font = '46px Georgia, serif';
+        x.fillText('ABSAAR', 0, 4);
+        x.font = '18px Arial, sans-serif';
+        x.fillText('Your Style, Your Rules', 0, 34);
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return new THREE.Mesh(
+          new THREE.PlaneGeometry(0.55, 2.2),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true })
+        );
+      }
+
+      function addCylinder(rt, rb, h, mat, y, parent) {
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 32), mat);
+        mesh.position.y = y;
+        parent.add(mesh);
+        return mesh;
+      }
+
+      // Build the 5 3D lip color assemblies
+      const items = SHADES.map((shade, i) => {
+        const group = new THREE.Group();
+        const tube = new THREE.Group();
+        const cap = new THREE.Group();
+        group.add(tube);
+
+        const paintMat = stdMat(shade[1], 0, 0.25);
+
+        // Inner colored liquid + outer clear glass shell
+        tube.add(createPill(0.82, 2.45, 0.3, paintMat), createPill(1.02, 2.65, 0.42, clearMat));
+
+        // Metallic label plate & brand typography
+        const plate = createPill(0.58, 2.15, 0.02, plateMat);
+        plate.position.set(0, -0.12, 0.34);
+        tube.add(plate);
+
+        const lbl = createLabelMesh();
+        lbl.position.set(0, -0.1, 0.48);
+        tube.add(lbl);
+
+        // Chrome neck collar
+        addCylinder(0.5, 0.5, 0.12, chromeMat, 1.38, tube);
+
+        // Domed cap with chrome core, clear shell, and wand applicator
+        const addDome = (r, h, mat) => {
+          addCylinder(r, r, h, mat, h / 2, cap);
+          const dome = new THREE.Mesh(
+            new THREE.SphereGeometry(r, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2),
+            mat
+          );
+          dome.position.y = h;
+          cap.add(dome);
+        };
+        addDome(0.3, 0.55, chromeMat);
+        addDome(0.52, 0.55, clearMat);
+
+        // Wand stem & dipped liquid coating
+        addCylinder(0.08, 0.08, 1.1, clearMat, -0.55, cap);
+        addCylinder(0.07, 0.07, 1.1, paintMat, -0.55, cap).scale.set(0.6, 1, 0.6);
+
+        // Doe-foot applicator tip
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.15, 24, 16), stdMat(shade[1], 0, 0.9));
+        tip.scale.set(1, 2.3, 0.8);
+        tip.position.y = -1.3;
+        cap.add(tip);
+
+        cap.position.y = 1.45;
+        group.add(cap);
+
+        // Organic painted lip swatch behind tube
+        const swShape = new THREE.Shape();
+        const steps = 60;
+        for (let k = 0; k <= steps; k++) {
+          const a = (k / steps) * Math.PI * 2;
+          const wobble = 1 + 0.04 * Math.sin(a * 11 + i) + 0.03 * Math.sin(a * 23);
+          const x = Math.cos(a) * 0.6 * wobble;
+          const y = Math.sin(a) * 1.25 * wobble - 1.25;
+          if (k === 0) swShape.moveTo(x, y);
+          else swShape.lineTo(x, y);
+        }
+        const swatch = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(swShape, {
+            depth: 0.04,
+            bevelThickness: 0.1,
+            bevelSize: 0.07,
+            bevelSegments: 4
+          }),
+          paintMat
+        );
+        swatch.position.set(0, -1.75, -0.2);
+        group.add(swatch);
+
+        group.position.x = (i - 2) * 1.55;
+        scene.add(group);
+        group.userData = { i, tube, cap, sw: swatch, bx: group.position.x };
+        return group;
+      });
+
+      const clock = new THREE.Clock();
+      let t0 = 0;
+
+      function pick(i) {
+        t0 = clock.getElapsedTime();
+        updateUI(i);
+      }
+
+      // Pointer / touch interactions (drag to spin, tap to select)
+      const raycaster = new THREE.Raycaster();
+      const pointer = new THREE.Vector2();
+      let downX = 0;
+      let lastX = null;
+      let spin = 0;
+
+      const dom = renderer.domElement;
+      dom.addEventListener('pointerdown', (e) => {
+        downX = lastX = e.clientX;
+        dom.setPointerCapture?.(e.pointerId);
+        if (hintEl) hintEl.classList.add('hidden');
+      });
+
+      dom.addEventListener('pointermove', (e) => {
+        if (lastX !== null) {
+          spin += (e.clientX - lastX) * 0.01;
+          lastX = e.clientX;
+        }
+      });
+
+      dom.addEventListener('pointercancel', () => {
+        lastX = null;
+      });
+
+      dom.addEventListener('pointerup', (e) => {
+        const moved = Math.abs(e.clientX - downX);
+        lastX = null;
+        if (moved > 6) return;
+
+        const rect = dom.getBoundingClientRect();
+        pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+        raycaster.setFromCamera(pointer, camera);
+
+        const hits = raycaster.intersectObjects(items, true);
+        if (hits.length > 0) {
+          let obj = hits[0].object;
+          while (obj && obj.userData.i === undefined) obj = obj.parent;
+          if (obj) pick(obj.userData.i);
+        } else {
+          pick(-1);
+        }
+      });
+
+      // Keyboard navigation support
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') pick(-1);
+        else if (e.key === 'ArrowRight') pick(selectedIndex >= 4 ? -1 : selectedIndex + 1);
+        else if (e.key === 'ArrowLeft') pick(selectedIndex <= -1 ? 4 : selectedIndex - 1);
+      });
+
+      // Responsive canvas sizing
+      function resize() {
+        const w = stage.clientWidth || window.innerWidth;
+        const h = stage.clientHeight || window.innerHeight;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+      }
+
+      window.addEventListener('resize', resize);
+      window.addEventListener('orientationchange', () => setTimeout(resize, 120));
+      resize();
+      pick(-1);
+
+      // Reduced motion accessibility
+      const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      let calm = reducedMotionQuery.matches;
+      if (reducedMotionQuery.addEventListener) {
+        reducedMotionQuery.addEventListener('change', (e) => { calm = e.matches; });
+      }
+
+      const lookAtTarget = new THREE.Vector3(0, -0.6, 0);
+      const smoothstep = (x) => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x));
+      let isFirstFrame = true;
+
+      // Render loop
+      renderer.setAnimationLoop(() => {
+        const t = clock.getElapsedTime();
+        spin *= lastX === null ? 0.95 : 1;
+
+        items.forEach((group, i) => {
+          const u = group.userData;
+          const isSelected = selectedIndex === i;
+          const cycle = calm ? 1 : (t - t0 - i * (selectedIndex < 0 ? 0.18 : 0)) % 8;
+          const openProgress = calm ? 0 : smoothstep((cycle - 2.5) / 1) - smoothstep((cycle - 6) / 1);
+
+          const rotY = (calm ? 0 : Math.sin(t * 0.8 + i * 0.6) * 0.5) + spin;
+          u.tube.rotation.y = rotY;
+          u.cap.rotation.y = rotY;
+
+          u.cap.position.y = 1.45 + openProgress * 1.25;
+          u.sw.scale.y = calm ? 1 : Math.max(0.001, smoothstep(cycle / 1.6));
+
+          group.visible = selectedIndex < 0 || isSelected;
+          const targetX = isSelected ? 0 : u.bx;
+          group.position.x += (targetX - group.position.x) * 0.1;
+          group.position.y = calm ? 0 : Math.sin(t * 1.3 + i) * 0.06;
+        });
+
+        // Dynamic camera framing for portrait phones, tablets, and wide desktops
+        const halfFovTan = Math.tan((15 * Math.PI) / 180);
+        const contentWidth = selectedIndex < 0 ? 8.2 : 2.5;
+        const contentHeight = 7.8;
+        const dist = Math.max(
+          contentHeight / 2 / halfFovTan,
+          contentWidth / 2 / halfFovTan / camera.aspect
+        );
+
+        camera.position.z += (dist - camera.position.z) * (isFirstFrame ? 1 : 0.08);
+        isFirstFrame = false;
+        camera.position.y = -0.6;
+        camera.lookAt(lookAtTarget);
+
+        renderer.render(scene, camera);
+      });
+    })();
+  </script>
+</body>
+</html>
